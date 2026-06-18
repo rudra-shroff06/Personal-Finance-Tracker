@@ -2,11 +2,14 @@ package com.novakalki.finance.controller;
 
 import com.novakalki.finance.misc.TransactionType;
 import com.novakalki.finance.model.Transaction;
+import com.novakalki.finance.service.TransactionService;
 import org.jspecify.annotations.NonNull;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -16,36 +19,46 @@ import java.util.Map;
 @RequestMapping("/api")
 public class TransactionController {
 
-    private List<Transaction> transactions = new ArrayList<>(Arrays.asList(new Transaction((long) 101, new BigDecimal(1000), TransactionType.EXPENSE, "2026-06-16T12:24:00.000Z", "India/Delhi"),
-                                                        new Transaction((long) 102, new BigDecimal(10000), TransactionType.EXPENSE, "2026-06-16T12:24:00.000Z", "India/Delhi"),
-                                                        new Transaction((long) 103, new BigDecimal(2000), TransactionType.INCOME, "2026-06-16T12:24:00.000Z", "India/Delhi")));
+    @Autowired
+    private TransactionService transactionService;
 
     // Fetch from the database all the transactions of the user with the given id
-    @RequestMapping(path = "/transactions", method = RequestMethod.GET)
+    @RequestMapping(path = "/transactions/{userId}", method = RequestMethod.GET)
     @ResponseBody
-    public List<Transaction> getAllTransactions() {
-        // TODO: Database Connectivity
-        return transactions;
+    public List<Transaction> getAllTransactions(@PathVariable Long userId) {
+        return transactionService.fetchTransactions(userId);
     }
 
 
-    @RequestMapping(path = "/transactions", method = RequestMethod.POST)
+    @RequestMapping(path = "/transactions/{userId}", method = RequestMethod.POST)
     @ResponseBody
-    public void addTransaction(@RequestBody Map<String, Object> transaction) {
-        // TODO: Database Connectivity
-        Transaction t = new Transaction(Long.valueOf(transaction.get("transactionId").toString()), new BigDecimal(transaction.get("transactionAmount").toString()), TransactionType.valueOf(transaction.get("transactionType").toString()), transaction.get("transactionTimeStamp").toString(), transaction.get("transactionZoneId").toString());
-        transactions.add(t);
+    public void addTransaction(@PathVariable Long userId, @RequestBody Map<String, Object> transaction) {
+        Transaction t = new Transaction();
+        t.setTransactionId(Long.valueOf(transaction.get("transactionId").toString()));
+        t.setTransactionAmount(new BigDecimal(transaction.get("transactionAmount").toString()));
+        t.setTransactionType(TransactionType.valueOf(transaction.get("transactionType").toString()));
+        t.setTransactionZoneId(transaction.get("transactionZoneId").toString());
+        t.setTransactionTimeStamp(Instant.parse(transaction.get("transactionTimeStamp").toString()));
+        transactionService.addTransaction(userId, t);
     }
 
-    @RequestMapping(path = "/transactions/{transactionId}", method = RequestMethod.DELETE)
+    @RequestMapping(path = "/transactions/{userId}/{transactionId}", method = RequestMethod.DELETE)
     @ResponseBody
-    public void removeTransaction(@PathVariable Long transactionId) {
-        for(int i = 0; i < transactions.size(); i++) {
-            if(transactions.get(i).getTransactionId().equals(transactionId)) {
-                transactions.remove(i);
-                break;
-            }
-        }
+    public void removeTransaction(@PathVariable Long userId, @PathVariable Long transactionId) {
+        transactionService.deleteTransaction(userId, transactionId);
+        return;
+    }
+
+    @RequestMapping(path = "/transactions/{userId}/{transactionId}", method = RequestMethod.PUT)
+    @ResponseBody
+    public void updateTransaction(@PathVariable Long userId, @PathVariable Long transactionId, @RequestBody Map<String, Object> newTransaction) {
+        Transaction t = new Transaction();
+        t.setTransactionId(Long.valueOf(newTransaction.get("transactionId").toString()));
+        t.setTransactionType(TransactionType.valueOf(newTransaction.get("transactionType").toString()));
+        t.setTransactionZoneId(newTransaction.get("transactionZoneId").toString());
+        t.setTransactionAmount(new BigDecimal(newTransaction.get("transactionAmount").toString()));
+        t.setTransactionTimeStamp(Instant.parse(newTransaction.get("transactionTimeStamp").toString()));
+        transactionService.updateTransaction(userId, transactionId, t);
     }
 
 }

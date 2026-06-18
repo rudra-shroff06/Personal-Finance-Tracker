@@ -1,17 +1,28 @@
 package com.novakalki.finance.controller;
 
+import com.novakalki.finance.model.User;
+import com.novakalki.finance.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import java.util.Map;
+
 @Controller
-@RequestMapping("/api")
+@RequestMapping("/login")
 public class LoginController {
-    @RequestMapping(path = "/login", method = RequestMethod.GET)
+
+    @Autowired
+    private UserService userService;
+
+    @RequestMapping(method = RequestMethod.POST)
     @ResponseBody
-    public String clientLogin(@RequestParam(defaultValue = "World") String name) {
-        return String.format("Hello %s, please login", name);
+    public Long authenticateLogin(@RequestBody User userCred) {
+        return userService.authenticateLogin(userCred);
     }
+
+
 }
